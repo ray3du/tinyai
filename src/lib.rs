@@ -11,12 +11,12 @@ impl Matrix {
     }
 
     pub fn get(&self, rows: usize, cols: usize) -> f32 {
-        let index = (rows * cols) + cols;
+        let index = (rows * self.cols) + cols;
         self.data[index]
     }
 
     pub fn set(&mut self, rows: usize, cols: usize, data: f32) {
-        let index = ((rows * cols) + cols);
+        let index = (rows * self.cols) + cols;
         self.data[index] = data;
     }
     pub fn shape(&self) -> (usize, usize) {
