@@ -1,35 +1,25 @@
-
 #[derive(Debug)]
 pub struct Matrix {
     rows: usize,
     cols: usize,
-    data: Vec<f32> // float *data = malloc(rows * cols * sizeof(float)) = 2 * 2 * 4 (16bytes)
+    data: Vec<f32>
 }
 
-trait IMatrix {
-    fn new(rows: usize, cols: usize) -> Self;
-    fn get(&self, rows: usize, cols: usize) -> f32;
-    fn set(&mut self, rows: usize, cols: usize, data: f32) -> f32;
-    fn shape(&self) -> usize;
-
-}
-
-impl IMatrix for Matrix {
-    fn new(rows: usize, cols: usize) -> Self {
-        Matrix {rows, cols, data: vec![] }
+impl Matrix {
+    pub fn new(rows: usize, cols: usize) -> Self {
+        Matrix {rows, cols, data: vec![0.0; rows * cols] }
     }
 
-    fn get(&self, rows: usize, cols: usize) -> f32 {
+    pub fn get(&self, rows: usize, cols: usize) -> f32 {
         let index = (rows * cols) + cols;
         self.data[index]
     }
 
-    fn set(&mut self, rows: usize, cols: usize, data: f32) -> f32 {
-        let index = (rows * cols) + cols;
+    pub fn set(&mut self, rows: usize, cols: usize, data: f32) {
+        let index = ((rows * cols) + cols);
         self.data[index] = data;
-        self.data[index]
     }
-    fn shape(&self) -> usize {
-        self.rows * self.cols
+    pub fn shape(&self) -> (usize, usize) {
+        (self.rows, self.cols)
     }
 }
