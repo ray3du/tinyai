@@ -64,9 +64,8 @@ impl Matrix{
 
     pub fn identity(n: usize) -> Self {
         let mut matrix = Matrix::new(n, n);
-        let max = n * n;
-        for i in 0..max{
-            matrix.matrix[i] = 1.0;
+        for i in 0..n {
+            matrix.set(i, i, 1.0);
         }
         matrix
     }
