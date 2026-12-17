@@ -22,7 +22,7 @@ fn main() {
 
     println!("{:?}", matrix);
     println!("{:?}", matrix.shape());
-    println!("Element (0, 1): {}", matrix.get(0, 2));
+    println!("Element (0, 1): {:?}", matrix.get(0, 2));
 
     // |1, 3 | row count starts from 0 sames case with col count
     // |5, 8 |

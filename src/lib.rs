@@ -1,11 +1,11 @@
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Clone)]
 pub struct Matrix {
     rows: usize,
     cols: usize,
     matrix: Vec<f32>
 }
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub enum MatrixError {
     ShapeMismatch { expected: usize, got: usize },
     IndexOutOfBounds { row: usize, col: usize, rows: usize, cols: usize }
@@ -63,7 +63,11 @@ impl Matrix{
     }
 
     pub fn identity(n: usize) -> Self {
-        Matrix { rows: n, cols: n, matrix: vec![0.0; n * n] }
+        let mut matrix = Matrix::new(n, n);
+        for i in 0..(n * n){
+            matrix.set(i, i, 1.0);
+        }
+        matrix
     }
 }
 
@@ -76,4 +80,11 @@ mod test {
         assert_eq!(matrix.shape(), (2, 2));
         assert_eq!(matrix.get(0, 1), 0.0);
     }
+    #[test]
+    #[should_panic]
+    fn invalid_row_and_column_number(){
+        let matrix = Matrix::new(2, 2);
+        matrix.get(0, 3);
+    }
+
 }
