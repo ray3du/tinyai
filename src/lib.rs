@@ -1,4 +1,4 @@
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub struct Matrix {
     rows: usize,
     cols: usize,
@@ -7,7 +7,8 @@ pub struct Matrix {
 
 #[derive(Debug)]
 pub enum MatrixError {
-    ShapeMismatch { expected: usize, got: usize }
+    ShapeMismatch { expected: usize, got: usize },
+    IndexOutOfBounds { row: usize, col: usize, rows: usize, cols: usize }
 }
 
 impl Matrix{
@@ -31,16 +32,20 @@ impl Matrix{
 
     fn index(&self, row: usize, col: usize) -> Result<usize, MatrixError> {
         if row >= self.rows {
-            return Err(MatrixError::ShapeMismatch {
-                expected: self.rows - 1,
-                got: row
+            return Err(MatrixError::IndexOutOfBounds {
+                row,
+                col,
+                rows: self.rows,
+                cols: self.cols
             })
         }
 
         if col >= self.cols {
-            return Err(MatrixError::ShapeMismatch {
-                expected: self.cols - 1,
-                got: col
+            return Err(MatrixError::IndexOutOfBounds {
+                row,
+                col,
+                rows: self.rows,
+                cols: self.cols
             })
         }
         Ok((row * self.cols) + col)
@@ -50,20 +55,20 @@ impl Matrix{
         let matrix_size = rows * cols;
         if matrix_size != matrix.len()  {
             return Err(MatrixError::ShapeMismatch {
-                expected: matrix.len(),
-                got: matrix_size
+                got: matrix.len(),
+                expected: matrix_size
             })
         }
         Ok(Matrix { rows, cols, matrix })
     }
 
-    pub fn identity(&self, n: usize) -> Self {
+    pub fn identity(n: usize) -> Self {
         Matrix { rows: n, cols: n, matrix: vec![0.0; n * n] }
     }
 }
 
 #[cfg(test)]
-mod tests {
+mod test {
     use super::*;
     #[test]
     fn constructor_creates_valid_matrix(){

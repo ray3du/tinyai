@@ -1,6 +1,4 @@
-mod libs;
-
-use libs::Matrix;
+use tinyai::Matrix;
 
 fn main() {
     // Matrix is a rectangular grid rows, cols
