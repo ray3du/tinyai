@@ -31,5 +31,8 @@ fn main() {
         .expect("Matrix Error");
     println!("{:?}", matrix_new);
     println!("{:?}", matrix_new.shape());
+
+    let i_matrix = Matrix::identity(3);
+    println!("{:?}", i_matrix)
 }
 
