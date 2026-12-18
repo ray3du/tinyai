@@ -87,4 +87,52 @@ mod test {
         matrix.get(0, 3);
     }
 
+    #[test]
+    fn from_vector_generates_correct_matrix(){
+        let data = vec![1.0, 3.0, 2.2, 3.2];
+        let matrix = Matrix::from_vector(2, 2, data.clone())
+            .expect("Matrix error");
+        assert_eq!(matrix.shape(), (2, 2));
+        assert_eq!(matrix.matrix, data);
+    }
+
+    #[test]
+    #[should_panic]
+    fn from_vector_panics_correct_matrix(){
+        let data = vec![1.0, 3.0, 2.2, 3.2];
+        Matrix::from_vector(2, 3, data.clone())
+            .expect("Matrix error");
+    }
+
+    #[test]
+    fn set_works(){
+        let mut matrix = Matrix::new(2, 2);
+        matrix.set(0, 1, 2.0);
+        assert_eq!(matrix.get(0, 1), 2.0);
+    }
+
+    #[test]
+    #[should_panic]
+    fn set_detects_invalid_row_and_column_number(){
+        let mut matrix = Matrix::new(2, 2);
+        matrix.set(3, 3, 2.0);
+    }
+
+    #[test]
+    fn get_returns_correct_result(){
+        let data = vec![1.0, 3.0, 2.2, 3.2];
+        let matrix = Matrix::from_vector(2, 2, data)
+            .expect("Matrix error");
+        assert_eq!(matrix.get(0, 1), 3.0);
+        assert_eq!(matrix.get(1, 0), 2.2);
+    }
+
+    #[test]
+    #[should_panic]
+    fn get_returns_panics_incorrect_index(){
+        let data = vec![1.0, 3.0, 2.2, 3.2];
+        let matrix = Matrix::from_vector(2, 2, data)
+            .expect("Matrix error");
+        matrix.get(0, 2);
+    }
 }
