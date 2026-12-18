@@ -94,7 +94,7 @@ impl Matrix {
             for j in 0..n {
                 let mut sum = 0.0;
                 for p in 0..k {
-                    sum += self.get(i, p) * other.get(p, j);
+                    sum += self[(i, p)] * other[(p, j)];
                 }
                 result.set(i, j, sum);
             }
