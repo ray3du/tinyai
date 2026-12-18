@@ -37,16 +37,16 @@ impl Matrix {
     }
 
     pub fn get(&self, row: usize, col: usize) -> f32 {
-        let index = self.index(row, col).expect("Matrix Error");
+        let index = self.flat_index(row, col).expect("Matrix Error");
         self.matrix[index]
     }
 
     pub fn set(&mut self, row: usize, col: usize, value: f32) {
-        let index = self.index(row, col).expect("Matrix Error");
+        let index = self.flat_index(row, col).expect("Matrix Error");
         self.matrix[index] = value;
     }
 
-    fn index(&self, row: usize, col: usize) -> Result<usize, MatrixError> {
+    fn flat_index(&self, row: usize, col: usize) -> Result<usize, MatrixError> {
         if row >= self.rows || col >= self.cols {
             return Err(MatrixError::IndexOutOfBounds {
                 row,
@@ -110,6 +110,21 @@ impl Matrix {
             }
         }
         result
+    }
+}
+
+impl std::ops::Index<(usize, usize)> for Matrix {
+    type Output = f32;
+    fn index(&self, (row, col): (usize, usize)) -> &Self::Output {
+        let i = self.flat_index(row, col).expect("IndexOutOfBounds");
+        &self.matrix[i]
+    }
+}
+
+impl std::ops::IndexMut<(usize, usize)> for Matrix {
+    fn index_mut(&mut self, (row, col): (usize, usize)) -> &mut Self::Output {
+        let i = self.flat_index(row, col).expect("IndexOutOfBounds");
+        &mut self.matrix[i]
     }
 }
 
@@ -249,5 +264,30 @@ mod test {
         let matrix_a = Matrix::from_vector(2, 3, vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0]).unwrap();
         let t = matrix_a.transpose().transpose();
         assert_eq!(matrix_a, t);
+    }
+
+    #[test]
+    fn test_index_trait_gets_successfully() {
+        let data = vec![1.0, 3.0, 2.2, 3.2];
+        let matrix = Matrix::from_vector(2, 2, data).unwrap();
+        assert_eq!(matrix[(0, 1)], 3.0);
+        assert_eq!(matrix[(1, 0)], 2.2);
+    }
+
+    #[test]
+    fn test_index_trait_sets_successfully() {
+        let data = vec![1.0, 3.0, 2.2, 3.2];
+        let mut matrix = Matrix::from_vector(2, 2, data).unwrap();
+        assert_eq!(matrix[(0, 1)], 3.0);
+        matrix[(0, 1)] = 4.0;
+        assert_eq!(matrix[(0, 1)], 4.0);
+    }
+
+    #[test]
+    #[should_panic(expected = "IndexOutOfBounds")]
+    fn test_index_trait_through_index_out_of_bound() {
+        let data = vec![1.0, 3.0, 2.2, 3.2];
+        let matrix = Matrix::from_vector(2, 2, data).unwrap();
+        assert_eq!(matrix[(0, 3)], 3.0);
     }
 }
