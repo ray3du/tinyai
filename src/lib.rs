@@ -101,6 +101,16 @@ impl Matrix {
         }
         Ok(result)
     }
+
+    pub fn transpose(&self) -> Matrix {
+        let mut result = Matrix::new(self.cols, self.rows);
+        for i in 0..self.rows {
+            for j in 0..self.cols {
+                result.set(j, i, self.get(i, j));
+            }
+        }
+        result
+    }
 }
 
 #[cfg(test)]
@@ -223,5 +233,14 @@ mod test {
         let matrix_a = Matrix::from_vector(2, 3, a).unwrap();
         let matrix_b = Matrix::from_vector(3, 2, b).unwrap();
         assert_ne!(matrix_a.matmul(&matrix_b), matrix_b.matmul(&matrix_a));
+    }
+
+    #[test]
+    fn transpose_works_correctly() {
+        let matrix_a = Matrix::from_vector(2, 3, vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0]).unwrap();
+        let t = matrix_a.transpose();
+        assert_eq!(t.shape(), (3, 2));
+        assert_eq!(t.get(2, 0), 3.0);
+        assert_eq!(t.get(1, 1), 5.0);
     }
 }
