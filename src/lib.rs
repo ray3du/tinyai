@@ -243,4 +243,11 @@ mod test {
         assert_eq!(t.get(2, 0), 3.0);
         assert_eq!(t.get(1, 1), 5.0);
     }
+
+    #[test]
+    fn multiple_transpose_is_equal_to_original() {
+        let matrix_a = Matrix::from_vector(2, 3, vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0]).unwrap();
+        let t = matrix_a.transpose().transpose();
+        assert_eq!(matrix_a, t);
+    }
 }
