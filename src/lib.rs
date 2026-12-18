@@ -89,11 +89,10 @@ mod test {
     }
 
     #[test]
-    #[should_panic(expected = "ShapeMismatch")]
     fn from_vector_rejects_wrong_length(){
         let data = vec![1.0, 3.0, 2.2, 3.2];
         let result = Matrix::from_vector(2, 3, data);
-        assert_eq!(result, Err(MatrixError::ShapeMismatch { expected: 4, got: 6 }));
+        assert_eq!(result, Err(MatrixError::ShapeMismatch { expected: 6, got: 4 }));
     }
 
     #[test]
