@@ -8,7 +8,8 @@ pub struct Matrix {
 #[derive(Debug, PartialEq)]
 pub enum MatrixError {
     ShapeMismatch { expected: usize, got: usize },
-    IndexOutOfBounds { row: usize, col: usize, rows: usize, cols: usize }
+    IndexOutOfBounds { row: usize, col: usize, rows: usize, cols: usize },
+    MultiplicationRuleError { left: (usize, usize), right: (usize, usize) }
 }
 
 impl Matrix{
@@ -59,6 +60,29 @@ impl Matrix{
             matrix.set(i, i, 1.0);
         }
         matrix
+    }
+
+    pub fn matmul(&self, other: &Matrix) -> Result<Matrix, MatrixError> {
+        let (m, k) = self.shape();
+        let (k2, n) = other.shape();
+        let mut result = Matrix::new(m, n);
+        if k != k2 {
+            return Err(MatrixError::MultiplicationRuleError {
+                left: (m, k),
+                right: (k2, n)
+            })
+        }
+
+        for i in 0..m {
+            for j in 0..n {
+                let mut sum = 0.0;
+                for p in 0..k {
+                    sum += self.get(i, p) * other.get(p, j);
+                }
+                result.set(i, j, sum as f32);
+            }
+        };
+        Ok(result)
     }
 }
 
@@ -135,5 +159,29 @@ mod test {
         assert_eq!(matrix.get(0, 1), 0.0);
         assert_eq!(matrix.get(1, 0), 0.0);
         assert_eq!(matrix.get(1, 1), 1.0);
+    }
+
+    #[test]
+    #[should_panic(expected = "MultiplicationRuleError")]
+    pub fn matmul_verifies_matrix_shape(){
+        let matrix_a = Matrix::new(2, 3);
+        let matrix_b = Matrix::new(1, 3);
+        matrix_a.matmul(&matrix_b).unwrap();
+    }
+
+    #[test]
+    pub fn matmul_calculates_matrix_mul(){
+        let a: Vec<f32> = vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0];
+        let b: Vec<f32> = vec![7.0, 8.0, 9.0, 10.0, 11.0, 12.0];
+        let matrix_a = Matrix::from_vector(
+            2, 3, a).unwrap();
+        let matrix_b = Matrix::from_vector(
+            3, 2, b).unwrap();
+        let result = matrix_a.matmul(&matrix_b).unwrap();
+        assert_eq!(result.shape(), (2, 2));
+        assert_eq!(result.get(0,0), 58.0);
+        assert_eq!(result.get(0,1), 64.0);
+        assert_eq!(result.get(1,0), 139.0);
+        assert_eq!(result.get(1,1), 154.0);
     }
 }
