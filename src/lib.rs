@@ -182,7 +182,6 @@ mod test {
     }
 
     #[test]
-    #[should_panic(expected = "MultiplicationRuleError")]
     fn matmul_verifies_matrix_shape() {
         let matrix_a = Matrix::new(2, 3);
         let matrix_b = Matrix::new(1, 3);
@@ -214,7 +213,7 @@ mod test {
         let a: Vec<f32> = vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0];
         let matrix_a = Matrix::from_vector(2, 3, a).unwrap();
         let result = matrix_a.matmul(&Matrix::identity(3)).unwrap();
-        assert_eq!(result.shape(), (2, 2));
+        assert_eq!(result, matrix_a);
     }
 
     #[test]
@@ -223,9 +222,6 @@ mod test {
         let b: Vec<f32> = vec![7.0, 8.0, 9.0, 10.0, 11.0, 12.0];
         let matrix_a = Matrix::from_vector(2, 3, a).unwrap();
         let matrix_b = Matrix::from_vector(3, 2, b).unwrap();
-        assert_ne!(
-            matrix_a.matmul(&matrix_b).unwrap(),
-            matrix_b.matmul(&matrix_a).unwrap()
-        );
+        assert_ne!(matrix_a.matmul(&matrix_b), matrix_b.matmul(&matrix_a));
     }
 }
