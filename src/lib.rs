@@ -31,16 +31,7 @@ impl Matrix{
     }
 
     fn index(&self, row: usize, col: usize) -> Result<usize, MatrixError> {
-        if row >= self.rows {
-            return Err(MatrixError::IndexOutOfBounds {
-                row,
-                col,
-                rows: self.rows,
-                cols: self.cols
-            })
-        }
-
-        if col >= self.cols {
+        if row >= self.rows || col >= self.cols {
             return Err(MatrixError::IndexOutOfBounds {
                 row,
                 col,
@@ -82,10 +73,16 @@ mod test {
     }
 
     #[test]
+    #[should_panic(expected = "IndexOutOfBounds")]
+    fn empty_matrix_fails(){
+        Matrix::new(0, 3).get(0, 0);
+    }
+
+    #[test]
     fn from_vector_generates_correct_matrix(){
         let data = vec![1.0, 3.0, 2.2, 3.2];
         let matrix = Matrix::from_vector(2, 2, data)
-            .expect("Matrix error");
+            .unwrap();
         assert_eq!(matrix.shape(), (2, 2));
         assert_eq!(matrix.get(0, 1), 3.0);
         assert_eq!(matrix.get(1, 1), 3.2);
@@ -117,7 +114,7 @@ mod test {
     fn get_returns_correct_result(){
         let data = vec![1.0, 3.0, 2.2, 3.2];
         let matrix = Matrix::from_vector(2, 2, data)
-            .expect("Matrix error");
+            .unwrap();
         assert_eq!(matrix.get(0, 1), 3.0);
         assert_eq!(matrix.get(1, 0), 2.2);
     }
@@ -127,7 +124,7 @@ mod test {
     fn get_returns_index_out_of_bounds_index(){
         let data = vec![1.0, 3.0, 2.2, 3.2];
         let matrix = Matrix::from_vector(2, 2, data)
-            .expect("Matrix error");
+            .unwrap();
         matrix.get(0, 2);
     }
 
