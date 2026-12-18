@@ -27,12 +27,10 @@ fn main() {
     // |1, 3 | row count starts from 0 sames case with col count
     // |5, 8 |
     // [1.0, 3.0, 5.0, 8.0]
-    let matrix_new = Matrix::from_vector(2, 2, vec![1.0, 3.0, 5.0, 8.0])
-        .expect("Matrix Error");
+    let matrix_new = Matrix::from_vector(2, 2, vec![1.0, 3.0, 5.0, 8.0]).expect("Matrix Error");
     println!("{:?}", matrix_new);
     println!("{:?}", matrix_new.shape());
 
     let i_matrix = Matrix::identity(3);
-    println!("{:?}", i_matrix)
+    println!("{:?}", i_matrix);
 }
-

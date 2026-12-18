@@ -2,19 +2,34 @@
 pub struct Matrix {
     rows: usize,
     cols: usize,
-    matrix: Vec<f32>
+    matrix: Vec<f32>,
 }
 
 #[derive(Debug, PartialEq)]
 pub enum MatrixError {
-    ShapeMismatch { expected: usize, got: usize },
-    IndexOutOfBounds { row: usize, col: usize, rows: usize, cols: usize },
-    MultiplicationRuleError { left: (usize, usize), right: (usize, usize) }
+    ShapeMismatch {
+        expected: usize,
+        got: usize,
+    },
+    IndexOutOfBounds {
+        row: usize,
+        col: usize,
+        rows: usize,
+        cols: usize,
+    },
+    MultiplicationRuleError {
+        left: (usize, usize),
+        right: (usize, usize),
+    },
 }
 
-impl Matrix{
+impl Matrix {
     pub fn new(row: usize, col: usize) -> Self {
-        Matrix { rows: row, cols: col, matrix: vec![0.0; row * col] }
+        Matrix {
+            rows: row,
+            cols: col,
+            matrix: vec![0.0; row * col],
+        }
     }
 
     pub fn shape(&self) -> (usize, usize) {
@@ -26,7 +41,7 @@ impl Matrix{
         self.matrix[index]
     }
 
-    pub fn set(&mut self, row: usize, col: usize, value: f32){
+    pub fn set(&mut self, row: usize, col: usize, value: f32) {
         let index = self.index(row, col).expect("Matrix Error");
         self.matrix[index] = value;
     }
@@ -37,19 +52,19 @@ impl Matrix{
                 row,
                 col,
                 rows: self.rows,
-                cols: self.cols
-            })
+                cols: self.cols,
+            });
         }
         Ok((row * self.cols) + col)
     }
 
     pub fn from_vector(rows: usize, cols: usize, matrix: Vec<f32>) -> Result<Self, MatrixError> {
         let matrix_size = rows * cols;
-        if matrix_size != matrix.len()  {
+        if matrix_size != matrix.len() {
             return Err(MatrixError::ShapeMismatch {
                 got: matrix.len(),
-                expected: matrix_size
-            })
+                expected: matrix_size,
+            });
         }
         Ok(Matrix { rows, cols, matrix })
     }
@@ -65,13 +80,15 @@ impl Matrix{
     pub fn matmul(&self, other: &Matrix) -> Result<Matrix, MatrixError> {
         let (m, k) = self.shape();
         let (k2, n) = other.shape();
-        let mut result = Matrix::new(m, n);
+
         if k != k2 {
             return Err(MatrixError::MultiplicationRuleError {
                 left: (m, k),
-                right: (k2, n)
-            })
+                right: (k2, n),
+            });
         }
+
+        let mut result = Matrix::new(m, n);
 
         for i in 0..m {
             for j in 0..n {
@@ -79,9 +96,9 @@ impl Matrix{
                 for p in 0..k {
                     sum += self.get(i, p) * other.get(p, j);
                 }
-                result.set(i, j, sum as f32);
+                result.set(i, j, sum);
             }
-        };
+        }
         Ok(result)
     }
 }
@@ -90,7 +107,7 @@ impl Matrix{
 mod test {
     use super::*;
     #[test]
-    fn constructor_creates_valid_matrix(){
+    fn constructor_creates_valid_matrix() {
         let matrix = Matrix::new(2, 2);
         assert_eq!(matrix.shape(), (2, 2));
         assert_eq!(matrix.get(0, 1), 0.0);
@@ -98,29 +115,34 @@ mod test {
 
     #[test]
     #[should_panic(expected = "IndexOutOfBounds")]
-    fn empty_matrix_fails(){
+    fn empty_matrix_fails() {
         Matrix::new(0, 3).get(0, 0);
     }
 
     #[test]
-    fn from_vector_generates_correct_matrix(){
+    fn from_vector_generates_correct_matrix() {
         let data = vec![1.0, 3.0, 2.2, 3.2];
-        let matrix = Matrix::from_vector(2, 2, data)
-            .unwrap();
+        let matrix = Matrix::from_vector(2, 2, data).unwrap();
         assert_eq!(matrix.shape(), (2, 2));
         assert_eq!(matrix.get(0, 1), 3.0);
         assert_eq!(matrix.get(1, 1), 3.2);
     }
 
     #[test]
-    fn from_vector_rejects_wrong_length(){
+    fn from_vector_rejects_wrong_length() {
         let data = vec![1.0, 3.0, 2.2, 3.2];
         let result = Matrix::from_vector(2, 3, data);
-        assert_eq!(result, Err(MatrixError::ShapeMismatch { expected: 6, got: 4 }));
+        assert_eq!(
+            result,
+            Err(MatrixError::ShapeMismatch {
+                expected: 6,
+                got: 4
+            })
+        );
     }
 
     #[test]
-    fn set_creates_valid_matrix(){
+    fn set_creates_valid_matrix() {
         let mut matrix = Matrix::new(2, 2);
         matrix.set(0, 1, 2.0);
         assert_eq!(matrix.get(0, 1), 2.0);
@@ -128,33 +150,31 @@ mod test {
 
     #[test]
     #[should_panic(expected = "IndexOutOfBounds")]
-    fn set_detects_invalid_row_and_column_number(){
+    fn set_detects_invalid_row_and_column_number() {
         let mut matrix = Matrix::new(2, 2);
         matrix.set(3, 3, 2.0);
     }
 
     #[test]
-    fn get_returns_correct_result(){
+    fn get_returns_correct_result() {
         let data = vec![1.0, 3.0, 2.2, 3.2];
-        let matrix = Matrix::from_vector(2, 2, data)
-            .unwrap();
+        let matrix = Matrix::from_vector(2, 2, data).unwrap();
         assert_eq!(matrix.get(0, 1), 3.0);
         assert_eq!(matrix.get(1, 0), 2.2);
     }
 
     #[test]
     #[should_panic(expected = "IndexOutOfBounds")]
-    fn get_returns_index_out_of_bounds_index(){
+    fn get_returns_index_out_of_bounds_index() {
         let data = vec![1.0, 3.0, 2.2, 3.2];
-        let matrix = Matrix::from_vector(2, 2, data)
-            .unwrap();
+        let matrix = Matrix::from_vector(2, 2, data).unwrap();
         matrix.get(0, 2);
     }
 
     #[test]
-    fn identity_creates_valid_matrix(){
+    fn identity_creates_valid_matrix() {
         let matrix = Matrix::identity(2);
-        assert_eq!(matrix.shape(), (2,2));
+        assert_eq!(matrix.shape(), (2, 2));
         assert_eq!(matrix.get(0, 0), 1.0);
         assert_eq!(matrix.get(0, 1), 0.0);
         assert_eq!(matrix.get(1, 0), 0.0);
@@ -163,25 +183,49 @@ mod test {
 
     #[test]
     #[should_panic(expected = "MultiplicationRuleError")]
-    pub fn matmul_verifies_matrix_shape(){
+    fn matmul_verifies_matrix_shape() {
         let matrix_a = Matrix::new(2, 3);
         let matrix_b = Matrix::new(1, 3);
-        matrix_a.matmul(&matrix_b).unwrap();
+        assert_eq!(
+            matrix_a.matmul(&matrix_b),
+            Err(MatrixError::MultiplicationRuleError {
+                left: (2, 3),
+                right: (1, 3)
+            })
+        );
     }
 
     #[test]
-    pub fn matmul_calculates_matrix_mul(){
+    fn matmul_calculates_matrix_mul() {
         let a: Vec<f32> = vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0];
         let b: Vec<f32> = vec![7.0, 8.0, 9.0, 10.0, 11.0, 12.0];
-        let matrix_a = Matrix::from_vector(
-            2, 3, a).unwrap();
-        let matrix_b = Matrix::from_vector(
-            3, 2, b).unwrap();
+        let matrix_a = Matrix::from_vector(2, 3, a).unwrap();
+        let matrix_b = Matrix::from_vector(3, 2, b).unwrap();
         let result = matrix_a.matmul(&matrix_b).unwrap();
         assert_eq!(result.shape(), (2, 2));
-        assert_eq!(result.get(0,0), 58.0);
-        assert_eq!(result.get(0,1), 64.0);
-        assert_eq!(result.get(1,0), 139.0);
-        assert_eq!(result.get(1,1), 154.0);
+        assert_eq!(result.get(0, 0), 58.0);
+        assert_eq!(result.get(0, 1), 64.0);
+        assert_eq!(result.get(1, 0), 139.0);
+        assert_eq!(result.get(1, 1), 154.0);
+    }
+
+    #[test]
+    fn identity_matmul_test() {
+        let a: Vec<f32> = vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0];
+        let matrix_a = Matrix::from_vector(2, 3, a).unwrap();
+        let result = matrix_a.matmul(&Matrix::identity(3)).unwrap();
+        assert_eq!(result.shape(), (2, 2));
+    }
+
+    #[test]
+    fn matmul_order_test() {
+        let a: Vec<f32> = vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0];
+        let b: Vec<f32> = vec![7.0, 8.0, 9.0, 10.0, 11.0, 12.0];
+        let matrix_a = Matrix::from_vector(2, 3, a).unwrap();
+        let matrix_b = Matrix::from_vector(3, 2, b).unwrap();
+        assert_ne!(
+            matrix_a.matmul(&matrix_b).unwrap(),
+            matrix_b.matmul(&matrix_a).unwrap()
+        );
     }
 }
