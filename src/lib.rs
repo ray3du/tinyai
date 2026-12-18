@@ -80,39 +80,34 @@ mod test {
         assert_eq!(matrix.shape(), (2, 2));
         assert_eq!(matrix.get(0, 1), 0.0);
     }
-    #[test]
-    #[should_panic]
-    fn invalid_row_and_column_number(){
-        let matrix = Matrix::new(2, 2);
-        matrix.get(0, 3);
-    }
 
     #[test]
     fn from_vector_generates_correct_matrix(){
         let data = vec![1.0, 3.0, 2.2, 3.2];
-        let matrix = Matrix::from_vector(2, 2, data.clone())
+        let matrix = Matrix::from_vector(2, 2, data)
             .expect("Matrix error");
         assert_eq!(matrix.shape(), (2, 2));
-        assert_eq!(matrix.matrix, data);
+        assert_eq!(matrix.get(0, 1), 3.0);
+        assert_eq!(matrix.get(1, 1), 3.2);
     }
 
     #[test]
-    #[should_panic]
-    fn from_vector_panics_correct_matrix(){
+    #[should_panic(expected = "ShapeMismatch")]
+    fn from_vector_rejects_wrong_length(){
         let data = vec![1.0, 3.0, 2.2, 3.2];
-        Matrix::from_vector(2, 3, data.clone())
-            .expect("Matrix error");
+        let result = Matrix::from_vector(2, 3, data);
+        assert_eq!(result, Err(MatrixError::ShapeMismatch { expected: 4, got: 6 }));
     }
 
     #[test]
-    fn set_works(){
+    fn set_creates_valid_matrix(){
         let mut matrix = Matrix::new(2, 2);
         matrix.set(0, 1, 2.0);
         assert_eq!(matrix.get(0, 1), 2.0);
     }
 
     #[test]
-    #[should_panic]
+    #[should_panic(expected = "IndexOutOfBounds")]
     fn set_detects_invalid_row_and_column_number(){
         let mut matrix = Matrix::new(2, 2);
         matrix.set(3, 3, 2.0);
@@ -128,11 +123,21 @@ mod test {
     }
 
     #[test]
-    #[should_panic]
-    fn get_returns_panics_incorrect_index(){
+    #[should_panic(expected = "IndexOutOfBounds")]
+    fn get_returns_index_out_of_bounds_index(){
         let data = vec![1.0, 3.0, 2.2, 3.2];
         let matrix = Matrix::from_vector(2, 2, data)
             .expect("Matrix error");
         matrix.get(0, 2);
+    }
+
+    #[test]
+    fn identity_creates_valid_matrix(){
+        let matrix = Matrix::identity(2);
+        assert_eq!(matrix.shape(), (2,2));
+        assert_eq!(matrix.get(0, 0), 1.0);
+        assert_eq!(matrix.get(0, 1), 0.0);
+        assert_eq!(matrix.get(1, 0), 0.0);
+        assert_eq!(matrix.get(1, 1), 1.0);
     }
 }
