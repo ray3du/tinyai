@@ -49,15 +49,16 @@ impl Matrix {
     }
 
     fn flat_index(&self, row: usize, col: usize) -> Result<usize, MatrixError> {
-        if row >= self.rows || col >= self.cols {
+        let (rows, cols) = self.shape();
+        if row >= rows || col >= cols {
             return Err(MatrixError::IndexOutOfBounds {
                 row,
                 col,
-                rows: self.rows,
-                cols: self.cols,
+                rows,
+                cols,
             });
         }
-        Ok((row * self.cols) + col)
+        Ok((row * cols) + col)
     }
 
     pub fn from_vector(rows: usize, cols: usize, matrix: Vec<f32>) -> Result<Self, MatrixError> {
@@ -105,10 +106,11 @@ impl Matrix {
     }
 
     pub fn transpose(&self) -> Matrix {
-        let mut result = Matrix::new(self.cols, self.rows);
-        for i in 0..self.rows {
-            for j in 0..self.cols {
-                result.set(j, i, self.get(i, j));
+        let (rows, cols) = self.shape();
+        let mut result = Matrix::new(cols, rows);
+        for r in 0..self.rows {
+            for c in 0..self.cols {
+                result.set(c, r, self.get(r, c));
             }
         }
         result
