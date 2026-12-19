@@ -23,6 +23,10 @@ pub enum MatrixError {
         left: (usize, usize),
         right: (usize, usize),
     },
+    ShapeMismatchElementwise {
+        left: (usize, usize),
+        right: (usize, usize),
+    },
 }
 
 impl Matrix {
@@ -124,6 +128,25 @@ impl Matrix {
             }
         }
         matrix
+    }
+
+    pub fn sub(&self, other: &Matrix) -> Result<Matrix, MatrixError> {
+        let (lr, lc) = self.shape();
+        let (rr, rc) = other.shape();
+        if self.shape() != other.shape() {
+            return Err(MatrixError::ShapeMismatchElementwise {
+                left: (lr, lc),
+                right: (rr, rc),
+            });
+        }
+
+        let mut result = Matrix::new(lr, lc);
+        for r in 0..lr {
+            for c in 0..lc {
+                result[(r, c)] = self[(r, c)] - other[(r, c)];
+            }
+        }
+        Ok(result)
     }
 }
 
@@ -343,5 +366,34 @@ mod test {
         let matrix = Matrix::random(3, 4, &mut rng);
         assert_ne!(matrix[(0, 1)], matrix[(1, 0)]);
         assert_ne!(matrix[(1, 2)], matrix[(1, 1)]);
+    }
+
+    #[test]
+    fn test_matrix_subtraction() {
+        let matrix_a = Matrix::from_vector(4, 1, vec![0.5, 1.0, 1.5, 2.0]).unwrap();
+        let matrix_b = Matrix::from_vector(4, 1, vec![3.0, 5.0, 7.0, 9.0]).unwrap();
+        let expected = Matrix::from_vector(4, 1, vec![-2.5, -4.0, -5.5, -7.0]).unwrap();
+        assert_eq!(matrix_a.sub(&matrix_b).unwrap(), expected);
+    }
+
+    #[test]
+    fn test_matrix_subtraction_fails_unequal_matrix_shape() {
+        let matrix_a = Matrix::from_vector(4, 1, vec![0.5, 1.0, 1.5, 2.0]).unwrap();
+        let matrix_b = Matrix::from_vector(2, 2, vec![3.0, 5.0, 7.0, 9.0]).unwrap();
+
+        assert_eq!(
+            matrix_a.sub(&matrix_b),
+            Err(MatrixError::ShapeMismatchElementwise {
+                left: matrix_a.shape(),
+                right: matrix_b.shape()
+            })
+        );
+    }
+
+    #[test]
+    fn test_matrix_subtraction_property() {
+        let matrix_a = Matrix::from_vector(4, 1, vec![0.5, 1.0, 1.5, 2.0]).unwrap();
+        let expected = Matrix::new(4, 1);
+        assert_eq!(matrix_a.sub(&matrix_a).unwrap(), expected);
     }
 }
