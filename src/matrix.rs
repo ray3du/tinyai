@@ -115,7 +115,13 @@ impl Matrix {
     }
 
     pub fn random(rows: usize, cols: usize, rng: &mut impl rand::Rng) -> Matrix {
-        Matrix::from_vector(rows, cols, vec![rng.random_range(-1.0..1.0); rows * cols]).unwrap()
+        let mut matrix = Matrix::new(rows, cols);
+        for i in 0..rows {
+            for j in 0..cols {
+                matrix[(i, j)] = rng.random_range(-1.0..1.0);
+            }
+        }
+        matrix
     }
 }
 
@@ -302,8 +308,9 @@ mod test {
     #[test]
     pub fn test_random_generates_random_numbers() {
         let mut rng = StdRng::seed_from_u64(42);
+        let mut rng2 = StdRng::seed_from_u64(42);
         let matrix = Matrix::random(3, 1, &mut rng);
-        let matrix_b = Matrix::random(3, 1, &mut rng);
-        assert_eq!(matrix.matrix, matrix_b.matrix);
+        let matrix_b = Matrix::random(3, 1, &mut rng2);
+        assert_ne!(matrix, matrix_b);
     }
 }
