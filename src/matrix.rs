@@ -1,0 +1,293 @@
+#[derive(Debug, PartialEq, Clone)]
+pub struct Matrix {
+    rows: usize,
+    cols: usize,
+    matrix: Vec<f32>,
+}
+
+#[derive(Debug, PartialEq)]
+pub enum MatrixError {
+    ShapeMismatch {
+        expected: usize,
+        got: usize,
+    },
+    IndexOutOfBounds {
+        row: usize,
+        col: usize,
+        rows: usize,
+        cols: usize,
+    },
+    MultiplicationRuleError {
+        left: (usize, usize),
+        right: (usize, usize),
+    },
+}
+
+impl Matrix {
+    pub fn new(row: usize, col: usize) -> Self {
+        Matrix {
+            rows: row,
+            cols: col,
+            matrix: vec![0.0; row * col],
+        }
+    }
+
+    pub fn shape(&self) -> (usize, usize) {
+        (self.rows, self.cols)
+    }
+
+    pub fn get(&self, row: usize, col: usize) -> f32 {
+        let index = self.flat_index(row, col).expect("Matrix Error");
+        self.matrix[index]
+    }
+
+    pub fn set(&mut self, row: usize, col: usize, value: f32) {
+        let index = self.flat_index(row, col).expect("Matrix Error");
+        self.matrix[index] = value;
+    }
+
+    fn flat_index(&self, row: usize, col: usize) -> Result<usize, MatrixError> {
+        if row >= self.rows || col >= self.cols {
+            return Err(MatrixError::IndexOutOfBounds {
+                row,
+                col,
+                rows: self.rows,
+                cols: self.cols,
+            });
+        }
+        Ok((row * self.cols) + col)
+    }
+
+    pub fn from_vector(rows: usize, cols: usize, matrix: Vec<f32>) -> Result<Self, MatrixError> {
+        let matrix_size = rows * cols;
+        if matrix_size != matrix.len() {
+            return Err(MatrixError::ShapeMismatch {
+                got: matrix.len(),
+                expected: matrix_size,
+            });
+        }
+        Ok(Matrix { rows, cols, matrix })
+    }
+
+    pub fn identity(n: usize) -> Self {
+        let mut matrix = Matrix::new(n, n);
+        for i in 0..n {
+            matrix.set(i, i, 1.0);
+        }
+        matrix
+    }
+
+    pub fn matmul(&self, other: &Matrix) -> Result<Matrix, MatrixError> {
+        let (m, k) = self.shape();
+        let (k2, n) = other.shape();
+
+        if k != k2 {
+            return Err(MatrixError::MultiplicationRuleError {
+                left: (m, k),
+                right: (k2, n),
+            });
+        }
+
+        let mut result = Matrix::new(m, n);
+
+        for i in 0..m {
+            for j in 0..n {
+                let mut sum = 0.0;
+                for p in 0..k {
+                    sum += self[(i, p)] * other[(p, j)];
+                }
+                result.set(i, j, sum);
+            }
+        }
+        Ok(result)
+    }
+
+    pub fn transpose(&self) -> Matrix {
+        let mut result = Matrix::new(self.cols, self.rows);
+        for i in 0..self.rows {
+            for j in 0..self.cols {
+                result.set(j, i, self.get(i, j));
+            }
+        }
+        result
+    }
+}
+
+impl std::ops::Index<(usize, usize)> for Matrix {
+    type Output = f32;
+    fn index(&self, (row, col): (usize, usize)) -> &Self::Output {
+        let i = self.flat_index(row, col).expect("IndexOutOfBounds");
+        &self.matrix[i]
+    }
+}
+
+impl std::ops::IndexMut<(usize, usize)> for Matrix {
+    fn index_mut(&mut self, (row, col): (usize, usize)) -> &mut Self::Output {
+        let i = self.flat_index(row, col).expect("IndexOutOfBounds");
+        &mut self.matrix[i]
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+    #[test]
+    fn constructor_creates_valid_matrix() {
+        let matrix = Matrix::new(2, 2);
+        assert_eq!(matrix.shape(), (2, 2));
+        assert_eq!(matrix.get(0, 1), 0.0);
+    }
+
+    #[test]
+    #[should_panic(expected = "IndexOutOfBounds")]
+    fn empty_matrix_fails() {
+        Matrix::new(0, 3).get(0, 0);
+    }
+
+    #[test]
+    fn from_vector_generates_correct_matrix() {
+        let data = vec![1.0, 3.0, 2.2, 3.2];
+        let matrix = Matrix::from_vector(2, 2, data).unwrap();
+        assert_eq!(matrix.shape(), (2, 2));
+        assert_eq!(matrix.get(0, 1), 3.0);
+        assert_eq!(matrix.get(1, 1), 3.2);
+    }
+
+    #[test]
+    fn from_vector_rejects_wrong_length() {
+        let data = vec![1.0, 3.0, 2.2, 3.2];
+        let result = Matrix::from_vector(2, 3, data);
+        assert_eq!(
+            result,
+            Err(MatrixError::ShapeMismatch {
+                expected: 6,
+                got: 4
+            })
+        );
+    }
+
+    #[test]
+    fn set_creates_valid_matrix() {
+        let mut matrix = Matrix::new(2, 2);
+        matrix.set(0, 1, 2.0);
+        assert_eq!(matrix.get(0, 1), 2.0);
+    }
+
+    #[test]
+    #[should_panic(expected = "IndexOutOfBounds")]
+    fn set_detects_invalid_row_and_column_number() {
+        let mut matrix = Matrix::new(2, 2);
+        matrix.set(3, 3, 2.0);
+    }
+
+    #[test]
+    fn get_returns_correct_result() {
+        let data = vec![1.0, 3.0, 2.2, 3.2];
+        let matrix = Matrix::from_vector(2, 2, data).unwrap();
+        assert_eq!(matrix.get(0, 1), 3.0);
+        assert_eq!(matrix.get(1, 0), 2.2);
+    }
+
+    #[test]
+    #[should_panic(expected = "IndexOutOfBounds")]
+    fn get_returns_index_out_of_bounds_index() {
+        let data = vec![1.0, 3.0, 2.2, 3.2];
+        let matrix = Matrix::from_vector(2, 2, data).unwrap();
+        matrix.get(0, 2);
+    }
+
+    #[test]
+    fn identity_creates_valid_matrix() {
+        let matrix = Matrix::identity(2);
+        assert_eq!(matrix.shape(), (2, 2));
+        assert_eq!(matrix.get(0, 0), 1.0);
+        assert_eq!(matrix.get(0, 1), 0.0);
+        assert_eq!(matrix.get(1, 0), 0.0);
+        assert_eq!(matrix.get(1, 1), 1.0);
+    }
+
+    #[test]
+    fn matmul_verifies_matrix_shape() {
+        let matrix_a = Matrix::new(2, 3);
+        let matrix_b = Matrix::new(1, 3);
+        assert_eq!(
+            matrix_a.matmul(&matrix_b),
+            Err(MatrixError::MultiplicationRuleError {
+                left: (2, 3),
+                right: (1, 3)
+            })
+        );
+    }
+
+    #[test]
+    fn matmul_calculates_matrix_mul() {
+        let a: Vec<f32> = vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0];
+        let b: Vec<f32> = vec![7.0, 8.0, 9.0, 10.0, 11.0, 12.0];
+        let matrix_a = Matrix::from_vector(2, 3, a).unwrap();
+        let matrix_b = Matrix::from_vector(3, 2, b).unwrap();
+        let result = matrix_a.matmul(&matrix_b).unwrap();
+        assert_eq!(result.shape(), (2, 2));
+        assert_eq!(result.get(0, 0), 58.0);
+        assert_eq!(result.get(0, 1), 64.0);
+        assert_eq!(result.get(1, 0), 139.0);
+        assert_eq!(result.get(1, 1), 154.0);
+    }
+
+    #[test]
+    fn identity_matmul_test() {
+        let a: Vec<f32> = vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0];
+        let matrix_a = Matrix::from_vector(2, 3, a).unwrap();
+        let result = matrix_a.matmul(&Matrix::identity(3)).unwrap();
+        assert_eq!(result, matrix_a);
+    }
+
+    #[test]
+    fn matmul_order_test() {
+        let a: Vec<f32> = vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0];
+        let b: Vec<f32> = vec![7.0, 8.0, 9.0, 10.0, 11.0, 12.0];
+        let matrix_a = Matrix::from_vector(2, 3, a).unwrap();
+        let matrix_b = Matrix::from_vector(3, 2, b).unwrap();
+        assert_ne!(matrix_a.matmul(&matrix_b), matrix_b.matmul(&matrix_a));
+    }
+
+    #[test]
+    fn transpose_works_correctly() {
+        let matrix_a = Matrix::from_vector(2, 3, vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0]).unwrap();
+        let t = matrix_a.transpose();
+        assert_eq!(t.shape(), (3, 2));
+        assert_eq!(t.get(2, 0), 3.0);
+        assert_eq!(t.get(1, 1), 5.0);
+    }
+
+    #[test]
+    fn multiple_transpose_is_equal_to_original() {
+        let matrix_a = Matrix::from_vector(2, 3, vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0]).unwrap();
+        let t = matrix_a.transpose().transpose();
+        assert_eq!(matrix_a, t);
+    }
+
+    #[test]
+    fn test_index_trait_gets_successfully() {
+        let data = vec![1.0, 3.0, 2.2, 3.2];
+        let matrix = Matrix::from_vector(2, 2, data).unwrap();
+        assert_eq!(matrix[(0, 1)], 3.0);
+        assert_eq!(matrix[(1, 0)], 2.2);
+    }
+
+    #[test]
+    fn test_index_trait_sets_successfully() {
+        let data = vec![1.0, 3.0, 2.2, 3.2];
+        let mut matrix = Matrix::from_vector(2, 2, data).unwrap();
+        assert_eq!(matrix[(0, 1)], 3.0);
+        matrix[(0, 1)] = 4.0;
+        assert_eq!(matrix[(0, 1)], 4.0);
+    }
+
+    #[test]
+    #[should_panic(expected = "IndexOutOfBounds")]
+    fn test_index_trait_through_index_out_of_bound() {
+        let data = vec![1.0, 3.0, 2.2, 3.2];
+        let matrix = Matrix::from_vector(2, 2, data).unwrap();
+        assert_eq!(matrix[(0, 3)], 3.0);
+    }
+}
