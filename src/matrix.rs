@@ -311,6 +311,6 @@ mod test {
         let mut rng2 = StdRng::seed_from_u64(42);
         let matrix = Matrix::random(3, 1, &mut rng);
         let matrix_b = Matrix::random(3, 1, &mut rng2);
-        assert_ne!(matrix, matrix_b);
+        assert_eq!(matrix, matrix_b);
     }
 }
