@@ -306,7 +306,7 @@ mod test {
     }
 
     #[test]
-    pub fn test_random_generates_random_numbers() {
+    fn test_random_generates_random_numbers() {
         let mut rng = StdRng::seed_from_u64(42);
         let mut rng2 = StdRng::seed_from_u64(42);
         let matrix = Matrix::random(3, 1, &mut rng);
@@ -315,7 +315,7 @@ mod test {
     }
 
     #[test]
-    pub fn test_random_generator_generates_random_number_diff_matrices() {
+    fn test_random_generator_generates_random_number_diff_matrices() {
         let mut rng = StdRng::seed_from_u64(42);
         let matrix = Matrix::random(3, 1, &mut rng);
         let matrix_b = Matrix::random(3, 1, &mut rng);
@@ -323,17 +323,19 @@ mod test {
     }
 
     #[test]
-    pub fn test_random_generator_matrices_are_within_bounds() {
+    fn test_random_generator_matrices_are_within_bounds() {
         let mut rng = StdRng::seed_from_u64(42);
         let matrix = Matrix::random(3, 4, &mut rng);
-        for i in 0..(12) {
-            let value = matrix.matrix[i];
-            assert!(value >= -1.0 && value <= 1.0)
+        for r in 0..matrix.rows {
+            for c in 0..matrix.cols {
+                let value = matrix[(r, c)];
+                assert!(value >= -1.0 && value <= 1.0);
+            }
         }
     }
 
     #[test]
-    pub fn test_random_generator_matrices_cells_not_equal() {
+    fn test_random_generator_matrices_cells_not_equal() {
         let mut rng = StdRng::seed_from_u64(42);
         let matrix = Matrix::random(3, 4, &mut rng);
         assert_ne!(matrix[(0, 1)], matrix[(1, 0)]);
