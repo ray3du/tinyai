@@ -1,3 +1,5 @@
+use rand::RngExt;
+
 #[derive(Debug, PartialEq, Clone)]
 pub struct Matrix {
     rows: usize,
@@ -111,6 +113,10 @@ impl Matrix {
         }
         result
     }
+
+    pub fn random(rows: usize, cols: usize, rng: &mut impl rand::Rng) -> Matrix {
+        Matrix::from_vector(rows, cols, vec![rng.random_range(-1.0..1.0); rows * cols]).unwrap()
+    }
 }
 
 impl std::ops::Index<(usize, usize)> for Matrix {
@@ -130,6 +136,8 @@ impl std::ops::IndexMut<(usize, usize)> for Matrix {
 
 #[cfg(test)]
 mod test {
+    use rand::{SeedableRng, rngs::StdRng};
+
     use super::*;
     #[test]
     fn constructor_creates_valid_matrix() {
@@ -289,5 +297,13 @@ mod test {
         let data = vec![1.0, 3.0, 2.2, 3.2];
         let matrix = Matrix::from_vector(2, 2, data).unwrap();
         assert_eq!(matrix[(0, 3)], 3.0);
+    }
+
+    #[test]
+    pub fn test_random_generates_random_numbers() {
+        let mut rng = StdRng::seed_from_u64(42);
+        let matrix = Matrix::random(3, 1, &mut rng);
+        let matrix_b = Matrix::random(3, 1, &mut rng);
+        assert_eq!(matrix.matrix, matrix_b.matrix);
     }
 }
