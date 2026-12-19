@@ -159,6 +159,17 @@ impl Matrix {
         }
         result
     }
+
+    pub fn scale(&self, value: f32) -> Matrix {
+        let (row, col) = self.shape();
+        let mut result = Matrix::new(row, col);
+        for r in 0..row {
+            for c in 0..col {
+                result[(r, c)] = self[(r, c)] * value;
+            }
+        }
+        result
+    }
 }
 
 impl std::ops::Index<(usize, usize)> for Matrix {
@@ -425,5 +436,25 @@ mod test {
     fn test_add_scalar_works_with_zero() {
         let matrix = Matrix::from_vector(2, 3, vec![1.0, -2.0, 3.5, 0.0, 1.0, 2.3]).unwrap();
         assert_eq!(matrix.add_scalar(0.0), matrix);
+    }
+
+    #[test]
+    fn test_matrix_scale_works() {
+        let matrix = Matrix::from_vector(2, 2, vec![1.0, -2.0, 3.5, 0.0]).unwrap();
+        let expected = Matrix::from_vector(2, 2, vec![2.0, -4.0, 7.0, 0.0]).unwrap();
+        assert_eq!(matrix.scale(2.0), expected);
+    }
+
+    #[test]
+    fn test_matrix_scale_keeps_shape_of_matrix() {
+        let matrix = Matrix::from_vector(2, 3, vec![1.0, -2.0, 3.5, 0.0, 1.0, 2.3]).unwrap();
+        assert_eq!(matrix.add_scalar(2.0).shape(), matrix.shape());
+    }
+
+    #[test]
+    fn test_matrix_scale_works_for_zero() {
+        let matrix = Matrix::from_vector(2, 3, vec![1.0, -2.0, 3.5, 0.0, 1.0, 2.3]).unwrap();
+        let expected = Matrix::new(2, 3);
+        assert_eq!(matrix.scale(0.0), expected);
     }
 }
