@@ -326,10 +326,11 @@ mod test {
     fn test_random_generator_matrices_are_within_bounds() {
         let mut rng = StdRng::seed_from_u64(42);
         let matrix = Matrix::random(3, 4, &mut rng);
-        for r in 0..matrix.rows {
-            for c in 0..matrix.cols {
+        let (rows, cols) = matrix.shape();
+        for r in 0..rows {
+            for c in 0..cols {
                 let value = matrix[(r, c)];
-                assert!(value >= -1.0 && value <= 1.0);
+                assert!(value >= -1.0 && value < 1.0);
             }
         }
     }
