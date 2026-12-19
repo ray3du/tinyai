@@ -313,4 +313,30 @@ mod test {
         let matrix_b = Matrix::random(3, 1, &mut rng2);
         assert_eq!(matrix, matrix_b);
     }
+
+    #[test]
+    pub fn test_random_generator_generates_random_number_diff_matrices() {
+        let mut rng = StdRng::seed_from_u64(42);
+        let matrix = Matrix::random(3, 1, &mut rng);
+        let matrix_b = Matrix::random(3, 1, &mut rng);
+        assert_ne!(matrix, matrix_b);
+    }
+
+    #[test]
+    pub fn test_random_generator_matrices_are_within_bounds() {
+        let mut rng = StdRng::seed_from_u64(42);
+        let matrix = Matrix::random(3, 4, &mut rng);
+        for i in 0..(12) {
+            let value = matrix.matrix[i];
+            assert!(value >= -1.0 && value <= 1.0)
+        }
+    }
+
+    #[test]
+    pub fn test_random_generator_matrices_cells_not_equal() {
+        let mut rng = StdRng::seed_from_u64(42);
+        let matrix = Matrix::random(3, 4, &mut rng);
+        assert_ne!(matrix[(0, 1)], matrix[(1, 0)]);
+        assert_ne!(matrix[(1, 2)], matrix[(1, 1)]);
+    }
 }
