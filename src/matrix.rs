@@ -448,7 +448,7 @@ mod test {
     #[test]
     fn test_matrix_scale_keeps_shape_of_matrix() {
         let matrix = Matrix::from_vector(2, 3, vec![1.0, -2.0, 3.5, 0.0, 1.0, 2.3]).unwrap();
-        assert_eq!(matrix.add_scalar(2.0).shape(), matrix.shape());
+        assert_eq!(matrix.scale(2.0).shape(), matrix.shape());
     }
 
     #[test]
