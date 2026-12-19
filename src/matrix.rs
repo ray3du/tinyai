@@ -133,7 +133,7 @@ impl Matrix {
     pub fn sub(&self, other: &Matrix) -> Result<Matrix, MatrixError> {
         let (lr, lc) = self.shape();
         let (rr, rc) = other.shape();
-        if self.shape() != other.shape() {
+        if (lr, lc) != (rr, rc) {
             return Err(MatrixError::ShapeMismatchElementwise {
                 left: (lr, lc),
                 right: (rr, rc),
@@ -147,6 +147,17 @@ impl Matrix {
             }
         }
         Ok(result)
+    }
+
+    pub fn add_scalar(&self, value: f32) -> Matrix {
+        let (row, col) = self.shape();
+        let mut result = Matrix::new(row, col);
+        for r in 0..row {
+            for c in 0..col {
+                result[(r, c)] = self[(r, c)] + value;
+            }
+        }
+        result
     }
 }
 
@@ -395,5 +406,24 @@ mod test {
         let matrix_a = Matrix::from_vector(4, 1, vec![0.5, 1.0, 1.5, 2.0]).unwrap();
         let expected = Matrix::new(4, 1);
         assert_eq!(matrix_a.sub(&matrix_a).unwrap(), expected);
+    }
+
+    #[test]
+    fn test_add_scalar_works() {
+        let matrix = Matrix::from_vector(2, 2, vec![1.0, -2.0, 3.5, 0.0]).unwrap();
+        let expected = Matrix::from_vector(2, 2, vec![1.5, -1.5, 4.0, 0.5]).unwrap();
+        assert_eq!(matrix.add_scalar(0.5), expected);
+    }
+
+    #[test]
+    fn test_add_scalar_keeps_shape_of_matrix() {
+        let matrix = Matrix::from_vector(2, 3, vec![1.0, -2.0, 3.5, 0.0, 1.0, 2.3]).unwrap();
+        assert_eq!(matrix.add_scalar(0.5).shape(), matrix.shape());
+    }
+
+    #[test]
+    fn test_add_scalar_works_with_zero() {
+        let matrix = Matrix::from_vector(2, 3, vec![1.0, -2.0, 3.5, 0.0, 1.0, 2.3]).unwrap();
+        assert_eq!(matrix.add_scalar(0.0), matrix);
     }
 }
