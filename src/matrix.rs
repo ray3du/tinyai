@@ -93,13 +93,13 @@ impl Matrix {
 
         let mut result = Matrix::new(m, n);
 
-        for i in 0..m {
-            for j in 0..n {
+        for r in 0..m {
+            for c in 0..n {
                 let mut sum = 0.0;
                 for p in 0..k {
-                    sum += self[(i, p)] * other[(p, j)];
+                    sum += self[(r, p)] * other[(p, c)];
                 }
-                result.set(i, j, sum);
+                result.set(r, c, sum);
             }
         }
         Ok(result)
@@ -118,9 +118,9 @@ impl Matrix {
 
     pub fn random(rows: usize, cols: usize, rng: &mut impl rand::Rng) -> Matrix {
         let mut matrix = Matrix::new(rows, cols);
-        for i in 0..rows {
-            for j in 0..cols {
-                matrix[(i, j)] = rng.random_range(-1.0..1.0);
+        for r in 0..rows {
+            for c in 0..cols {
+                matrix[(r, c)] = rng.random_range(-1.0..1.0);
             }
         }
         matrix
