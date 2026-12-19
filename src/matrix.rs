@@ -170,6 +170,18 @@ impl Matrix {
         }
         result
     }
+
+    // Returns the total of the elements in a matrix
+    pub fn sum(&self) -> f32 {
+        let (rows, cols) = self.shape();
+        let mut total = 0.0;
+        for r in 0..rows {
+            for c in 0..cols {
+                total += self[(r, c)];
+            }
+        }
+        total
+    }
 }
 
 impl std::ops::Index<(usize, usize)> for Matrix {
@@ -456,5 +468,17 @@ mod test {
         let matrix = Matrix::from_vector(2, 3, vec![1.0, -2.0, 3.5, 0.0, 1.0, 2.3]).unwrap();
         let expected = Matrix::new(2, 3);
         assert_eq!(matrix.scale(0.0), expected);
+    }
+
+    #[test]
+    fn test_matrix_sum_works() {
+        let matrix = Matrix::from_vector(2, 2, vec![-2.5, -4.0, -5.5, -7.0]).unwrap();
+        assert_eq!(matrix.sum(), -19.0);
+    }
+
+    #[test]
+    fn test_empty_matrix_return_zero(){
+        let matrix = Matrix::new(0, 3);
+        assert_eq!(matrix.sum(), 0.0);
     }
 }
