@@ -26,8 +26,24 @@ impl LinearModel {
     }
 
     pub fn predict(&self, x: &Matrix) -> Result<Matrix, MatrixError> {
-        let wx = x.matmul(&self.w)?;
-        Ok(wx.add_scalar(self.b))
+        let wx = x.matmul(self.weights())?;
+        Ok(wx.add_scalar(self.bias()))
+    }
+
+    pub fn weights(&self) -> &Matrix {
+        &self.w
+    }
+
+    pub fn bias(&self) -> f32 {
+        self.b
+    }
+
+    pub fn loss(&self, x: &Matrix, y: &Matrix) -> Result<f32, MatrixError> {
+        let prediction = self.predict(x)?;
+        let error = prediction.sub(y)?;
+        let x2 = error.transpose().matmul(&error)?;
+        let (n, _) = y.shape();
+        Ok(x2[(0, 0)] / (n as f32))
     }
 }
 
@@ -87,5 +103,60 @@ mod test {
                 right: (1, 1)
             })
         )
+    }
+
+    #[test]
+    fn test_prediction_returns_expected_y_three_features() {
+        let expected = Matrix::from_vector(2, 1, vec![2.5, 8.5]);
+        let w = Matrix::from_vector(3, 1, vec![1.0, 2.0, -1.0]).unwrap();
+        let x = Matrix::from_vector(2, 3, vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0]).unwrap();
+        let linear_model = LinearModel::with_params(w, 0.5);
+        assert_eq!(linear_model.predict(&x).unwrap(), expected.unwrap())
+    }
+
+    #[test]
+    fn test_loss_works_as_expected() {
+        let x = Matrix::from_vector(4, 1, vec![1.0, 2.0, 3.0, 4.0]).unwrap();
+        let y = Matrix::from_vector(4, 1, vec![3.0, 5.0, 7.0, 9.0]).unwrap();
+        let w = Matrix::from_vector(1, 1, vec![0.5]).unwrap();
+        let linear_model = LinearModel::with_params(w, 0.0);
+        let loss = linear_model.loss(&x, &y).unwrap();
+        assert_eq!(loss, 25.375);
+    }
+
+    #[test]
+    fn test_loss_works_with_true_line() {
+        let x = Matrix::from_vector(4, 1, vec![1.0, 2.0, 3.0, 4.0]).unwrap();
+        let y = Matrix::from_vector(4, 1, vec![3.0, 5.0, 7.0, 9.0]).unwrap();
+        let w = Matrix::from_vector(1, 1, vec![2.0]).unwrap();
+        let linear_model = LinearModel::with_params(w, 1.0);
+        let loss = linear_model.loss(&x, &y).unwrap();
+        assert_eq!(loss, 0.0);
+    }
+
+    #[test]
+    fn test_loss_works_more_test() {
+        let x = Matrix::from_vector(4, 1, vec![1.0, 2.0, 3.0, 4.0]).unwrap();
+        let y = Matrix::from_vector(4, 1, vec![3.0, 5.0, 7.0, 9.0]).unwrap();
+        let w = Matrix::from_vector(1, 1, vec![2.0]).unwrap();
+        let linear_model = LinearModel::with_params(w, 0.0);
+        let loss = linear_model.loss(&x, &y).unwrap();
+        assert_eq!(loss, 1.0);
+    }
+
+    #[test]
+    fn test_loss_panics_with_correct_error() {
+        let x = Matrix::from_vector(4, 1, vec![1.0, 2.0, 3.0, 4.0]).unwrap();
+        let y = Matrix::from_vector(3, 1, vec![3.0, 5.0, 7.0]).unwrap();
+        let w = Matrix::from_vector(1, 1, vec![2.0]).unwrap();
+        let linear_model = LinearModel::with_params(w, 0.0);
+        let loss = linear_model.loss(&x, &y);
+        assert_eq!(
+            loss,
+            Err(MatrixError::ShapeMismatchElementwise {
+                left: (4, 1),
+                right: (3, 1)
+            })
+        );
     }
 }
