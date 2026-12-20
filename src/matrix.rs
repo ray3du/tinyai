@@ -477,7 +477,7 @@ mod test {
     }
 
     #[test]
-    fn test_empty_matrix_return_zero(){
+    fn test_empty_matrix_return_zero() {
         let matrix = Matrix::new(0, 3);
         assert_eq!(matrix.sum(), 0.0);
     }
