@@ -205,16 +205,16 @@ mod test {
 
     #[test]
     fn test_gradient_passes_error_up() {
-        let x = Matrix::from_vector(2, 3, vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0]).unwrap();
+        let x = Matrix::from_vector(4, 1, vec![1.0, 2.0, 3.0, 4.0]).unwrap();
         let y = Matrix::from_vector(3, 1, vec![3.0, 5.0, 7.0]).unwrap();
         let w = Matrix::from_vector(1, 1, vec![0.5]).unwrap();
         let linear_model = LinearModel::with_params(w, 0.0);
         let gradient = linear_model.gradients(&x, &y);
         assert_eq!(
             gradient,
-            Err(MatrixError::MultiplicationRuleError {
-                left: (2, 3),
-                right: (1, 1)
+            Err(MatrixError::ShapeMismatchElementwise {
+                left: (4, 1),
+                right: (3, 1)
             })
         );
     }
@@ -235,11 +235,9 @@ mod test {
         let linear_model = LinearModel::with_params(w, 0.0);
         let (grad_w, _) = linear_model.gradients(&x, &y).unwrap();
         let linear_model_plus_h = LinearModel::with_params(w_plus_h, 0.0);
-        let (grad_w_plus_h, _) = linear_model_plus_h.gradients(&x, &y).unwrap();
         let linear_model_minus_h = LinearModel::with_params(w_minus_h, 0.0);
-        let (grad_w_minus_h, _) = linear_model_minus_h.gradients(&x, &y).unwrap();
-        let loss_plus = grad_w_plus_h[(0, 0)];
-        let loss_minus = grad_w_minus_h[(0, 0)];
+        let loss_plus = linear_model_plus_h.loss(&x, &y).unwrap();
+        let loss_minus = linear_model_minus_h.loss(&x, &y).unwrap();
         let numeric_w = (loss_plus - loss_minus) / (2.0 * h);
         assert_eq!(approx_eq(numeric_w, grad_w[(0, 0)], 0.01), true);
     }
