@@ -241,4 +241,22 @@ mod test {
         let numeric_w = (loss_plus - loss_minus) / (2.0 * h);
         assert_eq!(approx_eq(numeric_w, grad_w[(0, 0)], 0.01), true);
     }
+
+    #[test]
+    fn test_gradient_numeric_check_bias() {
+        let h = 0.001;
+        let x = Matrix::from_vector(4, 1, vec![1.0, 2.0, 3.0, 4.0]).unwrap();
+        let y = Matrix::from_vector(4, 1, vec![3.0, 5.0, 7.0, 9.0]).unwrap();
+        let w = Matrix::from_vector(1, 1, vec![0.5]).unwrap();
+        let w_plus_h = Matrix::from_vector(1, 1, vec![0.5]).unwrap();
+        let w_minus_h = Matrix::from_vector(1, 1, vec![0.5]).unwrap();
+        let linear_model = LinearModel::with_params(w, 0.0);
+        let (_, grad_b) = linear_model.gradients(&x, &y).unwrap();
+        let linear_model_plus_h = LinearModel::with_params(w_plus_h, 0.0 + h);
+        let linear_model_minus_h = LinearModel::with_params(w_minus_h, 0.0 - h);
+        let loss_plus = linear_model_plus_h.loss(&x, &y).unwrap();
+        let loss_minus = linear_model_minus_h.loss(&x, &y).unwrap();
+        let numeric_w = (loss_plus - loss_minus) / (2.0 * h);
+        assert_eq!(approx_eq(numeric_w, grad_b, 0.01), true);
+    }
 }
