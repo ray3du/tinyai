@@ -41,9 +41,18 @@ impl LinearModel {
     pub fn loss(&self, x: &Matrix, y: &Matrix) -> Result<f32, MatrixError> {
         let prediction = self.predict(x)?;
         let error = prediction.sub(y)?;
-        let x2 = error.transpose().matmul(&error)?;
+        let sum_sq_error = error.transpose().matmul(&error)?;
         let (n, _) = y.shape();
-        Ok(x2[(0, 0)] / (n as f32))
+        Ok(sum_sq_error[(0, 0)] / (n as f32))
+    }
+
+    pub fn gradients(&self, x: &Matrix, y: &Matrix) -> Result<(Matrix, f32), MatrixError> {
+        let error = self.predict(x)?.sub(y)?;
+        let (rows, cols) = x.shape();
+        let n = (rows * cols) as f32;
+        let grad_w = x.transpose().matmul(&error)?.scale(2.0 / n);
+        let grad_b = error.sum() * 2.0 / n;
+        Ok((grad_w, grad_b))
     }
 }
 
@@ -145,7 +154,7 @@ mod test {
     }
 
     #[test]
-    fn test_loss_panics_with_correct_error() {
+    fn loss_returns_error_for_wrong_y_shape() {
         let x = Matrix::from_vector(4, 1, vec![1.0, 2.0, 3.0, 4.0]).unwrap();
         let y = Matrix::from_vector(3, 1, vec![3.0, 5.0, 7.0]).unwrap();
         let w = Matrix::from_vector(1, 1, vec![2.0]).unwrap();
@@ -158,5 +167,80 @@ mod test {
                 right: (3, 1)
             })
         );
+    }
+
+    #[test]
+    fn test_gradient_generates_grad_w_and_grad_b() {
+        let x = Matrix::from_vector(4, 1, vec![1.0, 2.0, 3.0, 4.0]).unwrap();
+        let y = Matrix::from_vector(4, 1, vec![3.0, 5.0, 7.0, 9.0]).unwrap();
+        let w = Matrix::from_vector(1, 1, vec![0.5]).unwrap();
+        let grad_w_expected = Matrix::from_vector(1, 1, vec![-27.5]).unwrap();
+        let linear_model = LinearModel::with_params(w, 0.0);
+        let (grad_w, grad_b) = linear_model.gradients(&x, &y).unwrap();
+        assert_eq!(grad_w, grad_w_expected);
+        assert_eq!(grad_b, -9.5);
+    }
+
+    #[test]
+    fn test_gradient_generates_grad_w_and_grad_b_true_line() {
+        let x = Matrix::from_vector(4, 1, vec![1.0, 2.0, 3.0, 4.0]).unwrap();
+        let y = Matrix::from_vector(4, 1, vec![3.0, 5.0, 7.0, 9.0]).unwrap();
+        let w = Matrix::from_vector(1, 1, vec![2.0]).unwrap();
+        let grad_w_expected = Matrix::from_vector(1, 1, vec![0.0]).unwrap();
+        let linear_model = LinearModel::with_params(w, 1.0);
+        let (grad_w, grad_b) = linear_model.gradients(&x, &y).unwrap();
+        assert_eq!(grad_w, grad_w_expected);
+        assert_eq!(grad_b, 0.0);
+    }
+
+    #[test]
+    fn test_gradient_generates_grad_w_one_step_per_weight() {
+        let x = Matrix::from_vector(2, 3, vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0]).unwrap();
+        let y = Matrix::from_vector(2, 1, vec![1.0, 2.0]).unwrap();
+        let w = Matrix::from_vector(3, 1, vec![1.0, 2.0, -1.0]).unwrap();
+        let linear_model = LinearModel::with_params(w, 1.0);
+        let (grad_w, _) = linear_model.gradients(&x, &y).unwrap();
+        assert_eq!(grad_w.shape(), (3, 1));
+    }
+
+    #[test]
+    fn test_gradient_passes_error_up() {
+        let x = Matrix::from_vector(2, 3, vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0]).unwrap();
+        let y = Matrix::from_vector(3, 1, vec![3.0, 5.0, 7.0]).unwrap();
+        let w = Matrix::from_vector(1, 1, vec![0.5]).unwrap();
+        let linear_model = LinearModel::with_params(w, 0.0);
+        let gradient = linear_model.gradients(&x, &y);
+        assert_eq!(
+            gradient,
+            Err(MatrixError::MultiplicationRuleError {
+                left: (2, 3),
+                right: (1, 1)
+            })
+        );
+    }
+
+    fn approx_eq(a: f32, b: f32, tol: f32) -> bool {
+        (a - b).abs() < tol
+    }
+
+    #[test]
+    fn test_gradient_numeric_check() {
+        let h = 0.001;
+        let x = Matrix::from_vector(4, 1, vec![1.0, 2.0, 3.0, 4.0]).unwrap();
+        let y = Matrix::from_vector(4, 1, vec![3.0, 5.0, 7.0, 9.0]).unwrap();
+        let w = Matrix::from_vector(1, 1, vec![0.5]).unwrap();
+        let w_plus_h = Matrix::from_vector(1, 1, vec![0.5 + h]).unwrap();
+        let w_minus_h = Matrix::from_vector(1, 1, vec![0.5 - h]).unwrap();
+
+        let linear_model = LinearModel::with_params(w, 0.0);
+        let (grad_w, _) = linear_model.gradients(&x, &y).unwrap();
+        let linear_model_plus_h = LinearModel::with_params(w_plus_h, 0.0);
+        let (grad_w_plus_h, _) = linear_model_plus_h.gradients(&x, &y).unwrap();
+        let linear_model_minus_h = LinearModel::with_params(w_minus_h, 0.0);
+        let (grad_w_minus_h, _) = linear_model_minus_h.gradients(&x, &y).unwrap();
+        let loss_plus = grad_w_plus_h[(0, 0)];
+        let loss_minus = grad_w_minus_h[(0, 0)];
+        let numeric_w = (loss_plus - loss_minus) / (2.0 * h);
+        assert_eq!(approx_eq(numeric_w, grad_w[(0, 0)], 0.01), true);
     }
 }
