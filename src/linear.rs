@@ -48,10 +48,9 @@ impl LinearModel {
 
     pub fn gradients(&self, x: &Matrix, y: &Matrix) -> Result<(Matrix, f32), MatrixError> {
         let error = self.predict(x)?.sub(y)?;
-        let (rows, cols) = x.shape();
-        let n = (rows * cols) as f32;
-        let grad_w = x.transpose().matmul(&error)?.scale(2.0 / n);
-        let grad_b = error.sum() * 2.0 / n;
+        let (n, _) = y.shape();
+        let grad_w = x.transpose().matmul(&error)?.scale(2.0 / n as f32);
+        let grad_b = error.sum() * 2.0 / n as f32;
         Ok((grad_w, grad_b))
     }
 }
@@ -199,8 +198,9 @@ mod test {
         let y = Matrix::from_vector(2, 1, vec![1.0, 2.0]).unwrap();
         let w = Matrix::from_vector(3, 1, vec![1.0, 2.0, -1.0]).unwrap();
         let linear_model = LinearModel::with_params(w, 1.0);
-        let (grad_w, _) = linear_model.gradients(&x, &y).unwrap();
-        assert_eq!(grad_w.shape(), (3, 1));
+        let (grad_w, grad_b) = linear_model.gradients(&x, &y).unwrap();
+        assert_eq!(grad_w, Matrix::from_vector(3, 1, vec![30.0, 39.0, 48.0]).unwrap());
+        assert_eq!(grad_b, 9.0);
     }
 
     #[test]
@@ -248,15 +248,13 @@ mod test {
         let x = Matrix::from_vector(4, 1, vec![1.0, 2.0, 3.0, 4.0]).unwrap();
         let y = Matrix::from_vector(4, 1, vec![3.0, 5.0, 7.0, 9.0]).unwrap();
         let w = Matrix::from_vector(1, 1, vec![0.5]).unwrap();
-        let w_plus_h = Matrix::from_vector(1, 1, vec![0.5]).unwrap();
-        let w_minus_h = Matrix::from_vector(1, 1, vec![0.5]).unwrap();
-        let linear_model = LinearModel::with_params(w, 0.0);
+        let linear_model = LinearModel::with_params(w.clone(), 0.0);
         let (_, grad_b) = linear_model.gradients(&x, &y).unwrap();
-        let linear_model_plus_h = LinearModel::with_params(w_plus_h, 0.0 + h);
-        let linear_model_minus_h = LinearModel::with_params(w_minus_h, 0.0 - h);
+        let linear_model_plus_h = LinearModel::with_params(w.clone(), 0.0 + h);
+        let linear_model_minus_h = LinearModel::with_params(w.clone(), 0.0 - h);
         let loss_plus = linear_model_plus_h.loss(&x, &y).unwrap();
         let loss_minus = linear_model_minus_h.loss(&x, &y).unwrap();
-        let numeric_w = (loss_plus - loss_minus) / (2.0 * h);
-        assert_eq!(approx_eq(numeric_w, grad_b, 0.01), true);
+        let numeric_b = (loss_plus - loss_minus) / (2.0 * h);
+        assert_eq!(approx_eq(numeric_b, grad_b, 0.01), true);
     }
 }
