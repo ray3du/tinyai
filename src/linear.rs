@@ -323,14 +323,9 @@ mod test {
         let mut linear_model = LinearModel::new(2, &mut rng);
         let x = Matrix::from_vector(6, 2, vec![1.0, 2.0, 2.0, 1.0, 3.0, 4.0, 4.0, 3.0, 5.0, 6.0, 6.0, 5.0]).unwrap();
         let y = Matrix::from_vector(6, 1, vec![0.0, 5.0, 2.0, 7.0, 4.0, 9.0]).unwrap();
-        let mut step = 0;
-        loop {
+        for _ in 0..5000 {
             // y = mx + c
             linear_model.step(&x, &y, 0.01).unwrap();
-            if step == 5000 {
-                break
-            }
-            step += 1;
         }
 
         let h = 0.001;
