@@ -55,7 +55,7 @@ impl LinearModel {
     }
 
     pub fn step(&mut self, x: &Matrix, y: &Matrix, learning_rate: f32) -> Result<(), MatrixError>{
-        let (grad_w, grad_b) = self.gradients(&x, &y)?;
+        let (grad_w, grad_b) = self.gradients(x, y)?;
         self.w = self.w.sub(&grad_w.scale(learning_rate))?;
         self.b -= learning_rate * grad_b;
         Ok(())
@@ -246,7 +246,7 @@ mod test {
         let loss_plus = linear_model_plus_h.loss(&x, &y).unwrap();
         let loss_minus = linear_model_minus_h.loss(&x, &y).unwrap();
         let numeric_w = (loss_plus - loss_minus) / (2.0 * h);
-        assert_eq!(approx_eq(numeric_w, grad_w[(0, 0)], 0.01), true);
+        assert!(approx_eq(numeric_w, grad_w[(0, 0)], 0.01));
     }
 
     #[test]
@@ -262,7 +262,7 @@ mod test {
         let loss_plus = linear_model_plus_h.loss(&x, &y).unwrap();
         let loss_minus = linear_model_minus_h.loss(&x, &y).unwrap();
         let numeric_b = (loss_plus - loss_minus) / (2.0 * h);
-        assert_eq!(approx_eq(numeric_b, grad_b, 0.01), true);
+        assert!(approx_eq(numeric_b, grad_b, 0.01));
     }
 
     #[test]
@@ -273,8 +273,8 @@ mod test {
         let w = Matrix::from_vector(1, 1, vec![0.5]).unwrap();
         let mut linear_model = LinearModel::with_params(w, 0.0);
         linear_model.step(&x, &y, 0.05).unwrap();
-        assert_eq!(approx_eq(linear_model.w[(0,0 )], 1.875, h), true);
-        assert_eq!(approx_eq(linear_model.b, 0.475, h), true);
+        assert!(approx_eq(linear_model.w[(0,0 )], 1.875, h));
+        assert!(approx_eq(linear_model.b, 0.475, h));
     }
 
     #[test]
@@ -309,19 +309,12 @@ mod test {
         let mut linear_model = LinearModel::new(1, &mut rng);
         let x = Matrix::from_vector(4, 1, vec![1.0, 2.0, 3.0, 4.0]).unwrap();
         let y = Matrix::from_vector(4, 1, vec![3.0, 5.0, 7.0, 9.0]).unwrap();
-        let mut step = 0;
-        loop {
-            // y = mx + c
+        for _ in 0..2000 {
             linear_model.step(&x, &y, 0.05).unwrap();
-            if step == 2000 {
-                break
-            }
-            step += 1;
         }
-
         let h = 0.001;
-        assert_eq!(approx_eq(linear_model.w[(0,0)], 2.0, h), true);
-        assert_eq!(approx_eq(linear_model.b, 1.0, h), true);
+        assert!(approx_eq(linear_model.w[(0,0)], 2.0, h));
+        assert!(approx_eq(linear_model.b, 1.0, h));
     }
 
     #[test]
@@ -333,7 +326,7 @@ mod test {
         let mut step = 0;
         loop {
             // y = mx + c
-            linear_model.step(&x, &y, 0.05).unwrap();
+            linear_model.step(&x, &y, 0.01).unwrap();
             if step == 5000 {
                 break
             }
@@ -341,8 +334,8 @@ mod test {
         }
 
         let h = 0.001;
-        assert_eq!(approx_eq(linear_model.w[(0,0)], 3.0, h), true);
-        assert_eq!(approx_eq(linear_model.w[(0,1)], -2.0, h), true);
-        assert_eq!(approx_eq(linear_model.b, 1.0, h), true);
+        assert!(approx_eq(linear_model.w[(0,0)], 3.0, h));
+        assert!(approx_eq(linear_model.w[(1,0)], -2.0, h));
+        assert!(approx_eq(linear_model.b, 1.0, h));
     }
 }

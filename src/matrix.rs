@@ -389,7 +389,7 @@ mod test {
         for r in 0..rows {
             for c in 0..cols {
                 let value = matrix[(r, c)];
-                assert!(value >= -1.0 && value < 1.0);
+                assert!((-1.0..1.0).contains(&value));
             }
         }
     }
